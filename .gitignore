@@ -1,0 +1,10 @@
+.Rproj.user/
+.Rhistory
+.RData
+.DS_Store
+reporte/*.aux
+reporte/*.log
+reporte/*.out
+reporte/*.toc
+resultados/modelos.rds
+*.zip
