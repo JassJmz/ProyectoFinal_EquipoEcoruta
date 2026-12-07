@@ -1,0 +1,118 @@
+
+================ BLOQUE 1 ================
+ sesion filas_crudas duplicadas sin_fix faltantes epocas_validas periodo_s duracion_min
+      A         1100        550       0         0            550         2        18.30
+      B         1100          0       0         0           1100         1        19.17
+                  variable sesion    n      media  mediana      de    ric cv_pct     min    max asimetria
+ Desviacion horizontal (m)      A  550  8.056e-01  0.79388 0.36416 0.4242 45.203  0.0423  1.855    0.6220
+       Componente este (m)      A  550 -7.076e-10  0.02877 0.48840 0.8114     NA -1.0869  1.043   -0.1201
+      Componente norte (m)      A  550  1.939e-10 -0.03101 0.73775 1.1076     NA -1.8033  1.298   -0.1818
+        Satelites en vista      A  550  1.129e+01 11.00000 0.74488 1.0000  6.599  9.0000 12.000   -0.6491
+                      HDOP      A  550  9.055e-01  0.90000 0.09604 0.2000 10.607  0.8000  1.200    0.1376
+ Desviacion horizontal (m)      B 1100  4.328e+00  4.27513 1.81537 2.6905 41.944  0.3517 10.393    0.5200
+       Componente este (m)      B 1100 -4.927e-10  1.27226 3.74395 6.1870     NA -8.0590  9.792   -0.2863
+      Componente norte (m)      B 1100 -1.295e-10 -0.41486 2.83324 3.2122     NA -5.6208  7.449    0.4726
+        Satelites en vista      B 1100  1.093e+01 11.00000 0.26378 0.0000  2.414  9.0000 11.000   -3.6326
+ sesion limite_sup_m n_outliers   pct media_con media_sin mediana_con mediana_sin
+      A        1.632         25 4.545    0.8056    0.7593      0.7939      0.7807
+      B        9.599         14 1.273    4.3280    4.2522      4.2751      4.2615
+ sesion    variable    n      W         p r_lag1
+      A      desv_m  550 0.9656 4.616e-10 0.9934
+      A log(desv_m)  550 0.8357 2.229e-23 0.9872
+      B      desv_m 1100 0.9740 3.735e-13 0.9588
+      B log(desv_m) 1100 0.9493 5.279e-19 0.9545
+Distancia entre centroides A-B (m): 2.02 
+
+================ BLOQUE 2 ================
+                 serie    n r_lag1
+     Lecturas sesion A  550 0.9934
+     Lecturas sesion B 1100 0.9588
+ Bloques 60 s sesion A   18 0.4617
+ Bloques 60 s sesion B   19 0.2013
+          parametro sesion  n   media      de ic95_inf ic95_sup
+ CEP por bloque (m)      A 18  0.8263 0.35705   0.6488   1.0039
+ CEP por bloque (m)      B 19  4.2165 1.44423   3.5204   4.9125
+          Satelites      A 18 11.2741 0.69710  10.9274  11.6207
+          Satelites      B 19 10.9259 0.13836  10.8592  10.9926
+               HDOP      A 18  0.9056 0.08374   0.8639   0.9472
+
+H1:
+ sesion  n media_m      t gl         p d_cohen    p_holm
+      A 18  0.8263 -19.89 17 1.000e+00  -4.688 1.000e+00
+      B 19  4.2165   5.18 18 3.146e-05   1.188 6.292e-05
+
+H2:
+ contraste dif_m     t    gl         p ic95_inf ic95_sup d_cohen   eta2 p_mann_whitney boot_ic95_inf boot_ic95_sup
+     B - A  3.39 9.917 20.31 3.129e-09    2.678    4.103   3.183 0.8288      2.597e-07         2.742         4.036
+
+H3:
+    fuente gl     SC     CM     F       p
+ Satelites  2 0.7963 0.3981 4.356 0.03224
+  Residuos 15 1.3709 0.0914    NA      NA
+ satelites n media_m   de_m ic95_inf ic95_sup
+      9-10 3  1.2015 0.5374  -0.1335   2.5364
+        11 7  0.8998 0.2387   0.6791   1.1206
+        12 8  0.6213 0.2539   0.4090   0.8336
+   eta2 eta2_ic95_inf eta2_ic95_sup p_kruskal p_welch
+ 0.3674             0        0.5827   0.06526  0.1434
+ contraste    diff     lwr      upr   p adj
+   11-9-10 -0.3016 -0.8435  0.24026 0.34376
+   12-9-10 -0.5802 -1.1118 -0.04854 0.03175
+     12-11 -0.2785 -0.6850  0.12787 0.20964
+
+Supuestos:
+         modelo  n      W p_shapiro
+ H1/H2 sesion A 18 0.9460    0.3657
+ H1/H2 sesion B 19 0.9659    0.6923
+       ANOVA H3 18 0.9814    0.9636
+         modelo      F gl1 gl2         p
+  H2 (sesiones) 18.684   1  35 0.0001217
+ H3 (satelites)  1.127   2  15 0.3500730
+
+================ BLOQUE 3 ================
+ sesion test train pct_degradado_test
+      A  180   370               0.00
+      B  347   753              93.95
+VIF regresion multiple:
+        sat     sat_min   disp_vent       salto salto_medio  dist_media       t_min 
+       3.30        2.84        5.68        1.08        7.27        2.53        1.57 
+Arboles GBM (CV por bloques): 1750 
+             modelo  RMSE    MAE     R2    AUC RMSE_train
+ Regresion multiple 1.691 1.2788 0.3404 0.9687     1.0073
+      Random Forest 1.119 0.8177 0.7110 0.9645     0.1235
+  Gradient Boosting 1.250 0.9337 0.6394 0.9554     0.1804
+             modelo RMSE.media RMSE.de MAE.media MAE.de R2.media  R2.de AUC.media  AUC.de
+  Gradient Boosting     0.9677  0.2305    0.7074 0.2036   0.4184 0.9780    0.9709 0.04357
+      Random Forest     0.9880  0.2340    0.6812 0.1454   0.5055 0.7227    0.9842 0.02206
+ Regresion multiple     1.3896  0.4028    1.0534 0.3031   0.4215 0.3891    0.8999 0.11265
+Modelo ganador (menor RMSE en prueba): Random Forest 
+                                  modelo    variable importancia
+                 Random Forest (%IncMSE)         sat     7.19661
+                 Random Forest (%IncMSE)     sat_min     7.51727
+                 Random Forest (%IncMSE)   disp_vent    11.44401
+                 Random Forest (%IncMSE)       salto     0.76319
+                 Random Forest (%IncMSE) salto_medio    14.63116
+                 Random Forest (%IncMSE)  dist_media    35.89983
+                 Random Forest (%IncMSE)       t_min    22.54794
+ Gradient Boosting (influencia relativa)  dist_media    85.95689
+ Gradient Boosting (influencia relativa)       t_min     9.18160
+ Gradient Boosting (influencia relativa) salto_medio     1.72650
+ Gradient Boosting (influencia relativa)         sat     1.38242
+ Gradient Boosting (influencia relativa)     sat_min     1.10114
+ Gradient Boosting (influencia relativa)   disp_vent     0.62224
+ Gradient Boosting (influencia relativa)       salto     0.02922
+
+================ OPTIMIZACION ================
+                                       modelo  RMSE    MAE     R2    AUC
+                    RF completo (7 variables) 1.119 0.8177 0.7110 0.9645
+ RF reducido (dist_media, t_min, salto_medio) 1.132 0.8530 0.7044 0.9530
+                    indicador   umbral AUC_train sensibilidad_test especificidad_test exactitud_test
+                    disp_vent  0.36318    0.8376            0.8006             0.9204         0.8463
+                   dist_media  1.37623    0.9149            0.9724             0.7264         0.8786
+                  salto_medio  0.05839    0.8283            0.7147             0.9204         0.7932
+ sat_min (alerta si es menor) 11.50000    0.6571            1.0000             0.1493         0.6755
+ sesion p95_desv_m max_desv_m margen_recomendado_m
+      A      1.502      1.855                    9
+      B      7.531     10.393                    9
+
+Listo. Resultados en resultados/, figuras en figuras/, datos en data/processed/

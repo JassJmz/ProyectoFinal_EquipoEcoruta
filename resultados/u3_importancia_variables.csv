@@ -1,0 +1,15 @@
+"modelo","variable","importancia"
+"Random Forest (%IncMSE)","sat",7.19660634928063
+"Random Forest (%IncMSE)","sat_min",7.51726520947897
+"Random Forest (%IncMSE)","disp_vent",11.4440080716285
+"Random Forest (%IncMSE)","salto",0.763194489453174
+"Random Forest (%IncMSE)","salto_medio",14.6311612904575
+"Random Forest (%IncMSE)","dist_media",35.8998261497881
+"Random Forest (%IncMSE)","t_min",22.5479384399131
+"Gradient Boosting (influencia relativa)","dist_media",85.9568934514527
+"Gradient Boosting (influencia relativa)","t_min",9.18159675587837
+"Gradient Boosting (influencia relativa)","salto_medio",1.72649785278067
+"Gradient Boosting (influencia relativa)","sat",1.38241918001167
+"Gradient Boosting (influencia relativa)","sat_min",1.1011384905246
+"Gradient Boosting (influencia relativa)","disp_vent",0.622235914287573
+"Gradient Boosting (influencia relativa)","salto",0.0292183550643947
