@@ -1,0 +1,4 @@
+Repositorio Git del proyecto (historial de commits etiquetados):
+<PEGAR AQUI EL ENLACE DE GITHUB>
+
+Etiquetas: v0.1-datos, v1.0-analisis, v1.1-resultados, v2.0-reporte, v3.0-entrega-final
