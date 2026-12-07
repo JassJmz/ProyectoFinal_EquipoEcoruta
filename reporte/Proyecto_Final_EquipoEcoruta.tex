@@ -1,0 +1,330 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage{fontspec}
+\setmainfont{Arial}
+\usepackage[spanish,es-noshorthands,es-tabla]{babel}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{setspace,booktabs,graphicx,float,xcolor,array,tabularx,multirow}
+\usepackage{eso-pic}
+\usepackage[font=small,labelfont=bf,labelsep=period]{caption}
+\usepackage{amsmath}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../figuras/}{./}}
+\newcommand{\nota}[1]{\par\vspace{1pt}{\footnotesize\setstretch{1}\textit{Nota.} #1\par}\vspace{6pt}}
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+\usepackage{titlesec}
+\titleformat{\section}{\fontsize{13}{16}\selectfont\bfseries\color[HTML]{1F3864}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\fontsize{11.5}{14}\selectfont\bfseries}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{12pt}{5pt}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+\usepackage{tocloft}
+\setcounter{tocdepth}{2}
+\renewcommand{\contentsname}{Índice}
+\renewcommand{\cfttoctitlefont}{\hfill\fontsize{13}{16}\selectfont\bfseries}
+\renewcommand{\cftaftertoctitle}{\hfill\hbox{}}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\setlength{\cftbeforesecskip}{5pt}
+\setcounter{secnumdepth}{2}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\begin{document}
+\pagenumbering{gobble}
+
+% Portada -------------------------------------------------------------------------
+\thispagestyle{empty}
+\AddToShipoutPictureBG*{\AtPageLowerLeft{\includegraphics[width=\paperwidth,height=\paperheight]{base-000.png}}}
+\begin{center}
+\vspace*{5.2cm}
+{\fontsize{22}{26}\selectfont\bfseries\color[HTML]{B00000} INGENIERÍA MECATRÓNICA\par}
+\vspace{0.7cm}
+{\large\bfseries ESTADÍSTICA APLICADA AL ANÁLISIS DE DATOS\\DE SISTEMAS ELECTRÓNICOS (ING-2603)\\AGOSTO 2026 - ENERO 2027\par}
+\vspace{0.5cm}
+{\Large\bfseries Actividad 3: PROYECTO INTEGRADOR\\REPORTE FINAL\par}
+\vspace{0.2cm}
+{\large EcoRuta Alert: caracterización, inferencia y modelado predictivo\\de la precisión GNSS del prototipo ESP32-S3 + NEO-6M\par}
+\vspace{3.2cm}
+{\large\bfseries Integrantes:\par}
+\vspace{0.1cm}
+Bryan Emmanuel Barboza Carrillo\\
+Jassiel Obed Jiménez Ochoa\\
+Tania Elizabeth Serrano Hernández\par
+\vspace{0.6cm}
+Docente: M.C. Jesús Leonel Arce Valdez\\[4pt]
+Fecha: 2026-12-10
+\end{center}
+\newpage
+
+\pagenumbering{arabic}
+\setstretch{1.12}
+
+% =============================================================================
+\section*{Resumen ejecutivo}
+\addcontentsline{toc}{section}{Resumen ejecutivo}
+
+\textbf{Problema.} EcoRuta Alert avisa a los ciudadanos cuando el camión recolector se acerca a su domicilio. El aviso depende de una geocerca calculada con la posición del GPS u-blox NEO-6M conectado a un ESP32-S3. Si la posición se dispersa, el aviso llega antes o después de tiempo. El proyecto cuantificó esa dispersión con dos capturas reales del prototipo inmóvil (sesión A: 550 épocas a 0.5 Hz; sesión B: 1100 épocas a 1 Hz). Además, construyó un modelo para que el propio dispositivo estime qué tan confiable es cada lectura.
+
+\textbf{Hallazgos principales.}
+\begin{itemize}\setlength\itemsep{1pt}
+\item \textbf{Caracterización (U1).} La desviación horizontal respecto al centroide tuvo una mediana de 0.79 m en la sesión A y de 4.28 m en la B. Ninguna lectura es normal (Shapiro-Wilk, $p<10^{-9}$), y las lecturas consecutivas están casi perfectamente autocorreladas ($r_1>0.95$). Los 39 valores atípicos de Tukey se conservaron porque son saltos físicos del receptor y no errores de registro.
+\item \textbf{Inferencia (U2).} Con bloques de 60 s como unidad de análisis, el CEP medio fue de 0.83 m (IC 95 \%: 0.65–1.00) en A y de 4.22 m (3.52–4.91) en B. La sesión B supera el CEP de 2.5 m del fabricante ($t_{18}=5.18$, $p_{\text{Holm}}<0.001$) y difiere de A en 3.39 m ($t_{\text{Welch}}=9.92$, $p<0.001$, $\eta^2=0.83$). En la sesión A, tener más satélites redujo el CEP ($F_{2,15}=4.36$, $p=0.032$, $\eta^2=0.37$), pero el resultado no se sostiene con las pruebas robustas.
+\item \textbf{Modelado (U3).} Se compararon tres modelos que predicen la desviación de cada lectura usando solo siete indicadores que el ESP32 puede calcular a bordo. El \textbf{Random Forest fue el modelo ganador}: en el conjunto de prueba (partición por bloques) obtuvo RMSE $=1.12$ m, MAE $=0.82$ m, $R^2=0.71$ y AUC $=0.96$ para detectar lecturas con desviación mayor a 2.5 m. El Gradient Boosting quedó cerca ($R^2=0.64$) y la regresión múltiple fue claramente inferior ($R^2=0.34$).
+\end{itemize}
+
+\textbf{Recomendaciones.}
+\begin{enumerate}\setlength\itemsep{1pt}
+\item \textbf{Umbral de alerta en el firmware:} calcular la distancia de cada lectura a la media acumulada y marcar la posición como no confiable cuando supere 1.4 m. Esta regla de una sola comparación detectó el 97 \% de las lecturas degradadas en prueba.
+\item \textbf{Geocerca con margen de 9 m:} se obtiene del percentil 95 de la peor sesión (7.5 m) más el error del modelo (1.1 m). Con el CEP del fabricante (2.5 m) la geocerca quedaría subdimensionada.
+\item \textbf{Simplificación:} el modelo reducido a tres indicadores (distancia a la media, tiempo desde el arranque y salto medio) conserva el 99 \% del $R^2$. El número de satélites, que hoy se transmite en cada mensaje, aporta poco y puede enviarse solo como diagnóstico.
+\item \textbf{Instalación:} la diferencia entre sesiones (5 veces más dispersión en B) indica que el entorno de la antena pesa más que el receptor. Conviene montar la antena con plano de tierra y vista despejada del cielo.
+\end{enumerate}
+
+% =============================================================================
+\section{Bloque 1. Caracterización y limpieza (Unidad 1)}
+
+\subsection{Planteamiento del problema mecatrónico}
+El sistema embebido debe decidir en tiempo real si el camión entró en el radio de aviso de un domicilio. Ese radio debe ser mayor que la dispersión del GNSS, pero no tanto que el aviso pierda utilidad. La pregunta de ingeniería es doble: (a) cuánto se dispersa la posición del NEO-6M en condiciones reales y (b) si el dispositivo puede detectar por sí mismo cuándo una lectura es poco confiable. Como el receptor estuvo inmóvil, la variable de respuesta es la \textbf{desviación horizontal} de cada lectura respecto al centroide de su sesión, que mide precisión (repetibilidad). No mide exactitud absoluta, porque no hubo un punto topográfico de referencia.
+
+\subsection{Ficha de trazabilidad y metadatos}
+\begin{table}[H]\centering\small\setstretch{1}
+\caption{Ficha de trazabilidad de los datos}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Campo & Valor \\ \midrule
+Sistema & EcoRuta Alert: ESP32-S3 + GPS u-blox NEO-6M (NMEA 0183 por UART) \\
+Referencia del fabricante & Exactitud horizontal 2.5 m CEP (u-blox, 2011) \\
+Ubicación nominal & 24.4435 N, 104.1264 O (Durango, Dgo.); antena fija, receptor estático \\
+Sesión A & \texttt{gps\_dataset\_practica2.csv}; 2026-03-20, 02:16–02:34 UTC; 17 variables (incluye HDOP, altitud, velocidad) \\
+Sesión B & \texttt{gps\_dataset\_final.csv} (exportado de InfluxDB, hora local UTC$-$7); 2026-04-21, 22:36–22:55 UTC; 13 variables (sin HDOP) \\
+Huella SHA-256 A & \texttt{\footnotesize de659913f7b1a974…f6f5667d57} \\
+Huella SHA-256 B & \texttt{\footnotesize 9484fc321755ff2a…e5f63b01} \\
+Archivos procesados & \texttt{data/processed/}: \texttt{epocas\_depuradas.csv}, \texttt{bloques\_60s.csv}, \texttt{dataset\_modelado.csv} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Limpieza}
+En la sesión A el registro serial guardó cada época dos veces. Antes de eliminar las 550 filas duplicadas, el script verifica que las copias de cada marca de tiempo sean idénticas, y lo son. En la sesión B se exigieron fix válido (\texttt{estado\_gps = 1}), al menos 4 satélites y marcas de tiempo únicas, y ninguna fila se descartó. No hubo valores faltantes. Las coordenadas se convirtieron a metros (este y norte) con los factores de longitud de grado a la latitud local. Quedaron 1650 épocas válidas.
+
+\subsection{Resumen estadístico}
+\begin{table}[H]\centering\small\setstretch{1}
+\caption{Resumen estadístico de las lecturas depuradas}
+\begin{tabularx}{\textwidth}{@{}llrRRRRRR@{}}
+\toprule
+Variable & Ses. & $n$ & Media & Mediana & DE & RIC & CV (\%) & Máx. \\ \midrule
+Desviación horizontal (m) & A & 550 & 0.81 & 0.79 & 0.36 & 0.42 & 45.2 & 1.85 \\
+                          & B & 1100 & 4.33 & 4.28 & 1.82 & 2.69 & 41.9 & 10.39 \\
+Componente este (m)       & A & 550 & 0.00 & 0.03 & 0.49 & 0.81 & -- & 1.04 \\
+                          & B & 1100 & 0.00 & 1.27 & 3.74 & 6.19 & -- & 9.79 \\
+Componente norte (m)      & A & 550 & 0.00 & $-$0.03 & 0.74 & 1.11 & -- & 1.30 \\
+                          & B & 1100 & 0.00 & $-$0.41 & 2.83 & 3.21 & -- & 7.45 \\
+Satélites en vista        & A & 550 & 11.29 & 11 & 0.74 & 1 & 6.6 & 12 \\
+                          & B & 1100 & 10.93 & 11 & 0.26 & 0 & 2.4 & 11 \\
+HDOP                      & A & 550 & 0.91 & 0.90 & 0.10 & 0.20 & 10.6 & 1.20 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\nota{El CV de las componentes este y norte no se reporta porque su media es cero por construcción. Los centroides de A y B quedaron a 2.0 m entre sí.}
+
+La sesión B es unas cinco veces más dispersa que la A con un número similar de satélites. Ese contraste guía todo el análisis posterior. La Figura~\ref{fig:nube} muestra la nube de posiciones y la Figura~\ref{fig:serie} su evolución temporal. En la serie se ve que el error no es ruido blanco: la posición deriva por minutos y luego salta, un comportamiento típico del multitrayecto.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.68\textwidth]{fig01_nube_posiciones.png}
+\caption{Posición de cada lectura respecto al centroide de su sesión (la cruz marca el centroide).}\label{fig:nube}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.68\textwidth]{fig02_serie_temporal.png}
+\caption{Serie temporal de la desviación horizontal. La línea discontinua es el CEP del fabricante (2.5 m).}\label{fig:serie}
+\end{figure}
+
+\subsection{Manejo de valores atípicos}
+Con la regla de Tukey ($Q_3 + 1.5\,\text{RIC}$) se marcaron 25 lecturas en A (4.5 \%, por encima de 1.63 m) y 14 en B (1.3 \%, por encima de 9.60 m) (Figura~\ref{fig:box}). Se decidió \textbf{conservarlas} por tres razones. Primero, son saltos físicos del receptor que el sistema debe aprender a detectar, no errores de captura. Segundo, eliminarlas apenas cambia la mediana (0.79 a 0.78 m en A; 4.28 a 4.26 m en B). Tercero, el CEP, que es una mediana, es robusto ante ellas.
+
+\begin{figure}[H]\centering
+\begin{minipage}{0.44\textwidth}\centering
+\includegraphics[width=\textwidth]{fig03_boxplot_outliers.png}
+\caption{Diagrama de caja; atípicos de Tukey en rojo.}\label{fig:box}
+\end{minipage}\hfill
+\begin{minipage}{0.54\textwidth}\centering
+\includegraphics[width=\textwidth]{fig04_qqplot_lecturas.png}
+\caption{QQ-plot de la desviación horizontal por sesión.}\label{fig:qq1}
+\end{minipage}
+\end{figure}
+
+\subsection{Diagnóstico de normalidad}
+Los QQ-plots (Figura~\ref{fig:qq1}) muestran colas asimétricas a la derecha, como corresponde a una distancia, que no puede ser negativa (asimetría de 0.62 en A y 0.52 en B). Shapiro-Wilk rechaza la normalidad en ambas sesiones (A: $W=0.966$, $p=4.6\times10^{-10}$; B: $W=0.974$, $p=3.7\times10^{-13}$), y la transformación logarítmica la empeora. Lo más importante es que la autocorrelación de orden 1 es de 0.99 en A y 0.96 en B: las lecturas no son independientes. Por eso el Bloque 2 no trabaja con lecturas individuales, sino con bloques de 60 s.
+
+% =============================================================================
+\section{Bloque 2. Análisis inferencial y pruebas de hipótesis (Unidad 2)}
+
+\subsection{Unidad de análisis e hipótesis}
+Las lecturas se agruparon en bloques de 60 s, y para cada bloque se calculó el CEP (la mediana de la desviación). Se descartaron los bloques con menos de 25 épocas. Quedaron 18 bloques en A y 19 en B, y la autocorrelación bajó a 0.46 y 0.20, respectivamente. Se usó $\alpha=0.05$.
+
+\begin{table}[H]\centering\small\setstretch{1}
+\caption{Hipótesis de operación}
+\begin{tabularx}{\textwidth}{@{}lXXl@{}}
+\toprule
+ & $H_0$ & $H_1$ & Prueba \\ \midrule
+H1 & El CEP medio no supera el del fabricante: $\mu\le2.5$ m & $\mu>2.5$ m & $t$ una muestra, unilateral \\
+H2 & Las dos sesiones tienen el mismo CEP medio: $\mu_A=\mu_B$ & $\mu_A\ne\mu_B$ & $t$ de Welch \\
+H3 & El CEP no depende de los satélites: $\mu_{9\text{-}10}=\mu_{11}=\mu_{12}$ & Al menos una media difiere & ANOVA de un factor \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Intervalos de confianza del 95 \%}
+\begin{table}[H]\centering\small\setstretch{1}
+\caption{Intervalos de confianza del 95 \% ($t$ de Student) sobre bloques de 60 s}
+\begin{tabularx}{\textwidth}{@{}lcrRRRR@{}}
+\toprule
+Parámetro & Sesión & $n$ & Media & DE & IC inf. & IC sup. \\ \midrule
+CEP por bloque (m) & A & 18 & 0.83 & 0.36 & 0.65 & 1.00 \\
+CEP por bloque (m) & B & 19 & 4.22 & 1.44 & 3.52 & 4.91 \\
+Satélites en vista & A & 18 & 11.27 & 0.70 & 10.93 & 11.62 \\
+Satélites en vista & B & 19 & 10.93 & 0.14 & 10.86 & 10.99 \\
+HDOP & A & 18 & 0.91 & 0.08 & 0.86 & 0.95 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Contrastes}
+\begin{table}[H]\centering\small\setstretch{1}
+\caption{Resultados de las pruebas de hipótesis}
+\begin{tabularx}{\textwidth}{@{}llrrrX@{}}
+\toprule
+Hip. & Contraste & Estadístico & gl & $p$ & Efecto y sensibilidad \\ \midrule
+H1 & Sesión A vs. 2.5 m & $t=-19.89$ & 17 & 1.000 & $d=-4.69$ (A está muy por debajo) \\
+H1 & Sesión B vs. 2.5 m & $t=5.18$ & 18 & $6.3\times10^{-5}$\,\textsuperscript{a} & $d=1.19$ \\
+H2 & B $-$ A $=3.39$ m & $t=9.92$ & 20.3 & $3.1\times10^{-9}$ & IC 95 \% [2.68, 4.10]; $\eta^2=0.83$; Mann-Whitney $p<10^{-6}$; bootstrap [2.74, 4.04] \\
+H3 & Satélites (sesión A) & $F=4.36$ & 2, 15 & 0.032 & $\eta^2=0.37$ (IC 95 \% [0, 0.58]); Kruskal-Wallis $p=0.065$; Welch $p=0.143$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\nota{\textsuperscript{a}Valor $p$ ajustado por Holm (dos pruebas H1). Las medias de H3 fueron 1.20 m (9–10 sat., $n=3$), 0.90 m (11, $n=7$) y 0.62 m (12, $n=8$). Tukey HSD solo separa 12 de 9–10 ($p=0.032$).}
+
+\textbf{Interpretación.} (H1) La sesión A cumple holgadamente con la especificación del fabricante, pero la B la excede: en las condiciones de instalación de B, el receptor no entrega la precisión nominal. (H2) La diferencia entre sesiones es grande ($\eta^2=0.83$: el 83 \% de la variación del CEP se explica por la sesión) y las tres pruebas coinciden. Como el número de satélites fue similar en ambas, la causa más probable es el entorno de la antena (obstrucciones y multitrayecto). (H3) El ANOVA sugiere que más satélites dan un CEP menor, pero el grupo de 9–10 satélites tiene solo 3 bloques, el IC de $\eta^2$ incluye el cero y las pruebas robustas no rechazan $H_0$. Se reporta como \textbf{evidencia débil}.
+
+\begin{figure}[H]\centering
+\begin{minipage}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{fig05_ic95_cep_sesiones.png}
+\caption{CEP por bloque e IC 95 \% de la media.}\label{fig:ic}
+\end{minipage}\hfill
+\begin{minipage}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{fig06_anova_satelites.png}
+\caption{CEP por grupo de satélites (H3).}\label{fig:anova}
+\end{minipage}
+\end{figure}
+
+\subsection{Verificación de supuestos}
+Los residuos de los tres modelos son compatibles con la normalidad según Shapiro-Wilk (H1/H2 A: $W=0.946$, $p=0.37$; H1/H2 B: $W=0.966$, $p=0.69$; ANOVA: $W=0.981$, $p=0.96$) y según los QQ-plots de la Figura~\ref{fig:qq2}. Al agregar en bloques, el teorema central del límite corrige la falta de normalidad que se observó en las lecturas individuales. La prueba de Levene (Brown-Forsythe) rechaza la igualdad de varianzas entre sesiones ($F_{1,35}=18.68$, $p<0.001$), lo que justifica usar Welch en lugar de la $t$ clásica. Entre grupos de satélites no se rechaza ($F_{2,15}=1.13$, $p=0.35$).
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.72\textwidth]{fig07_qqplot_residuos.png}
+\caption{QQ-plots de los residuos de las pruebas H1/H2 y del ANOVA H3.}\label{fig:qq2}
+\end{figure}
+
+% =============================================================================
+\section{Bloque 3. Modelado predictivo y evaluación (Unidad 3)}
+
+\subsection{Planteamiento del modelo}
+\textbf{Objetivo:} estimar la desviación de cada lectura (en metros) sin conocer la posición verdadera. Para que el modelo sirva en el ESP32, todas las variables predictoras deben poder calcularse a bordo con una ventana móvil causal de 30 s (solo datos pasados y presentes): satélites en la época (\texttt{sat}); mínimo de satélites en la ventana (\texttt{sat\_min}); dispersión 2D de las posiciones en la ventana (\texttt{disp\_vent}); salto respecto a la lectura anterior en m/s (\texttt{salto}) y su media móvil (\texttt{salto\_medio}); distancia de la lectura a la media acumulada de la sesión (\texttt{dist\_media}); y minutos desde el arranque (\texttt{t\_min}). El HDOP se excluyó porque la sesión B no lo registró. La sesión tampoco se usó como predictor, porque en campo el dispositivo no sabe en qué condición está, y se busca que las variables físicas expliquen la diferencia.
+
+\subsection{Partición train/test}
+Una partición aleatoria por filas pondría lecturas vecinas, casi idénticas, en ambos conjuntos y sobreestimaría el desempeño. Por eso se asignaron \textbf{bloques completos de 60 s} al conjunto de prueba (30 \%), con estratificación por sesión y \texttt{set.seed(2026)}. Resultaron 1123 lecturas de entrenamiento y 527 de prueba (A: 370/180; B: 753/347).
+
+\subsection{Modelos ajustados}
+\begin{itemize}\setlength\itemsep{1pt}
+\item \textbf{Regresión lineal múltiple} con las 7 variables. Los VIF van de 1.1 a 7.3 (\texttt{salto\_medio}), así que la colinealidad es moderada. Su $R^2$ de entrenamiento fue de 0.81.
+\item \textbf{Random Forest}: 500 árboles, \texttt{mtry = 3}, tamaño mínimo de nodo 5.
+\item \textbf{Gradient Boosting} (\texttt{gbm}, pérdida gaussiana): profundidad 3, tasa de aprendizaje 0.01, submuestreo de 0.7. El número de árboles (1750) se eligió con validación cruzada de 5 particiones \emph{por bloques} dentro del conjunto de entrenamiento, tomando el menor número cuyo RMSE quedó a menos del 1 \% del mínimo. La validación cruzada interna de \texttt{gbm}, que divide por filas, seguía pidiendo árboles sin límite por la autocorrelación.
+\end{itemize}
+
+\subsection{Comparativa de métricas}
+La métrica AUC se calculó usando la predicción continua de cada modelo como puntaje para clasificar lecturas \emph{degradadas} (desviación mayor a 2.5 m, el CEP del fabricante).
+
+\begin{table}[H]\centering\small\setstretch{1}
+\caption{Métricas en el conjunto de prueba y en la validación cruzada por bloques}
+\begin{tabularx}{\textwidth}{@{}lRRRRRR@{}}
+\toprule
+ & \multicolumn{4}{c}{Prueba (527 lecturas)} & \multicolumn{2}{c}{CV 5 bloques (media $\pm$ DE)} \\
+\cmidrule(lr){2-5}\cmidrule(l){6-7}
+Modelo & RMSE (m) & MAE (m) & $R^2$ & AUC & RMSE (m) & AUC \\ \midrule
+Regresión múltiple & 1.691 & 1.279 & 0.340 & 0.969 & $1.39\pm0.40$ & $0.90\pm0.11$ \\
+\textbf{Random Forest} & \textbf{1.119} & \textbf{0.818} & \textbf{0.711} & 0.965 & $0.99\pm0.23$ & $\mathbf{0.98\pm0.02}$ \\
+Gradient Boosting & 1.250 & 0.934 & 0.639 & 0.955 & $\mathbf{0.97\pm0.23}$ & $0.97\pm0.04$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Justificación del ganador.} El Random Forest obtiene el menor RMSE, MAE y el mayor $R^2$ en el conjunto de prueba. En la validación cruzada por bloques empata con el Gradient Boosting en RMSE (0.99 contra 0.97 m, diferencia mucho menor que la DE de 0.23 m) y tiene el AUC más alto y estable. Ante ese empate se prefiere el Random Forest porque tiene menos hiperparámetros y es menos sensible al número de árboles. La regresión múltiple pasa de $R^2=0.81$ en entrenamiento a 0.34 en prueba: la relación no es lineal y el modelo no generaliza a bloques que no vio. Su AUC alto (0.97) se explica porque, para separar las dos sesiones, basta con ordenar bien las lecturas, aunque la magnitud predicha sea mala.
+
+\textbf{Limitaciones.} En un pliegue de la validación cruzada los tres modelos dieron $R^2<0$. Ese pliegue contenía bloques con muy poca varianza, donde $R^2$ es inestable aunque el RMSE (1.1 m) sea similar a los demás. El error out-of-bag del Random Forest (0.12 m) es optimista por la misma autocorrelación, y por eso no se usó para seleccionar el modelo.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.8\textwidth]{fig09_observado_vs_predicho.png}
+\caption{Desviación observada contra predicha en el conjunto de prueba. La diagonal indica una predicción perfecta.}\label{fig:pred}
+\end{figure}
+
+\subsection{Importancia de variables}
+\begin{figure}[H]\centering
+\begin{minipage}{0.6\textwidth}\centering
+\includegraphics[width=\textwidth]{fig08_importancia_variables.png}
+\caption{Importancia de variables (ggplot2): Random Forest por permutación (\%IncMSE) y Gradient Boosting por influencia relativa.}\label{fig:imp}
+\end{minipage}\hfill
+\begin{minipage}{0.38\textwidth}\centering
+\includegraphics[width=\textwidth]{fig10_roc.png}
+\caption{Curvas ROC para detectar lecturas con desviación mayor a 2.5 m.}\label{fig:roc}
+\end{minipage}
+\end{figure}
+
+Ambos modelos coinciden en que la \textbf{distancia a la media acumulada} es el indicador dominante (36 \% en Random Forest y 85 \% en Gradient Boosting). Le siguen el tiempo desde el arranque (22 \% y 10 \%), que refleja la convergencia del receptor y la deriva lenta observada en la Figura~\ref{fig:serie}, y el salto medio. Los dos indicadores de satélites suman menos del 15 \% en Random Forest, lo que coincide con la evidencia débil de H3. El salto instantáneo casi no aporta (menos del 1 \%): un salto aislado es ruido, y lo informativo es su promedio.
+
+% =============================================================================
+\section{Propuesta de optimización y conclusiones}
+
+\subsection{Recomendaciones de ingeniería}
+\begin{table}[H]\centering\small\setstretch{1}
+\caption{Reglas de alerta de un solo indicador (umbral elegido con Youden en entrenamiento y evaluado en prueba)}
+\begin{tabularx}{\textwidth}{@{}lrRRRR@{}}
+\toprule
+Indicador & Umbral & AUC train & Sensibilidad & Especificidad & Exactitud \\ \midrule
+\textbf{Distancia a la media acumulada} & \textbf{1.38 m} & 0.915 & \textbf{0.972} & 0.726 & \textbf{0.879} \\
+Dispersión de la ventana de 30 s & 0.36 m & 0.838 & 0.801 & 0.920 & 0.846 \\
+Salto medio (30 s) & 0.058 m/s & 0.828 & 0.715 & 0.920 & 0.793 \\
+Satélites mínimos (30 s) & $<12$ & 0.657 & 1.000 & 0.149 & 0.676 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{enumerate}\setlength\itemsep{2pt}
+\item \textbf{Umbral de alerta en el firmware (reajuste de parámetros).} El ESP32 debe mantener la media acumulada de la posición mientras el camión está detenido y comparar cada lectura nueva con ella. Si la distancia supera 1.4 m, la lectura se marca como \emph{no confiable}, el aviso se retiene y se usa la última posición válida. Esta regla cuesta una resta y una raíz por época y detectó el 97 \% de las lecturas degradadas. Si se prefieren menos falsas alarmas, la dispersión de la ventana con umbral de 0.36 m ofrece una especificidad de 0.92 a cambio de una sensibilidad de 0.80 (Figura~\ref{fig:umbral}).
+\item \textbf{Margen de la geocerca.} El percentil 95 de la desviación fue de 1.5 m en A y de 7.5 m en B. Sumando el RMSE del modelo ganador (1.1 m), el radio de aviso debe tener un margen mínimo de \textbf{9 m}. Diseñar con el CEP nominal de 2.5 m produciría avisos erróneos en condiciones como las de B.
+\item \textbf{Reducción de variables y de telemetría.} Un Random Forest con solo \texttt{dist\_media}, \texttt{t\_min} y \texttt{salto\_medio} obtuvo RMSE $=1.13$ m y $R^2=0.70$, frente a 1.12 m y 0.71 del modelo completo. Los indicadores de satélites pueden dejar de enviarse en cada mensaje y reportarse solo como diagnóstico periódico, lo que reduce el tamaño del paquete. El campo de velocidad y rumbo de la sesión A fue siempre cero en reposo y tampoco aporta información.
+\item \textbf{Tiempo de calentamiento.} En la sesión A la desviación cayó de 1.9 m a menos de 1 m durante los primeros 2 minutos (Figura~\ref{fig:serie}). Se recomienda descartar las lecturas del primer minuto tras el encendido o tras perder el fix.
+\item \textbf{Instalación de la antena.} El hallazgo de mayor impacto es que la misma combinación de receptor y microcontrolador entregó un CEP cinco veces mayor en la sesión B. Antes de cambiar el receptor por uno más caro, conviene montar la antena con plano de tierra, alejada de superficies metálicas y con vista despejada del cielo, y después repetir la captura para confirmar la mejora.
+\end{enumerate}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.5\textwidth]{fig12_umbral_alerta.png}
+\caption{Distribución de la dispersión de la ventana de 30 s según la condición de la lectura; la línea marca el umbral de 0.36 m.}\label{fig:umbral}
+\end{figure}
+
+\subsection{Conclusiones}
+\begin{itemize}\setlength\itemsep{1pt}
+\item La precisión del NEO-6M depende fuertemente del entorno de instalación. Con buena vista del cielo cumple la especificación (CEP 0.83 m); en la sesión B la excede (4.22 m, $p<0.001$).
+\item Las lecturas GNSS están autocorrelacionadas. Agregarlas en bloques (para la inferencia) y particionar por bloques (para el modelado) fue indispensable para obtener conclusiones y métricas honestas.
+\item Un Random Forest con siete indicadores calculables a bordo explica el 71 \% de la variación de la desviación en datos no vistos y detecta lecturas degradadas con AUC de 0.96. El conocimiento que extrae se puede traducir en una regla simple y barata para el firmware.
+\item \textbf{Trabajo futuro:} capturar sesiones con el camión en movimiento y con un punto de referencia topográfico (para medir exactitud y no solo precisión), registrar el HDOP en todas las sesiones y validar el umbral de 1.4 m en ruta.
+\end{itemize}
+
+\subsection*{Reproducibilidad}
+Todo el análisis se reproduce con \texttt{Rscript Proyecto\_Final\_EquipoEcoruta.R} (R 4.6; paquetes \texttt{ggplot2}, \texttt{randomForest}, \texttt{gbm} y \texttt{pROC}; semilla 2026), que regenera \texttt{data/processed/}, \texttt{resultados/} (tablas CSV) y \texttt{figuras/}. El historial está en el repositorio Git del equipo, con etiquetas por etapa: \texttt{v0.1-datos}, \texttt{v1.0-analisis}, \texttt{v1.1-resultados}, \texttt{v2.0-reporte} y \texttt{v3.0-entrega-final}.
+
+\subsection*{Referencias}
+{\small\setstretch{1}
+Breiman, L. (2001). Random forests. \textit{Machine Learning}, 45(1), 5–32.\\
+Friedman, J. H. (2001). Greedy function approximation: A gradient boosting machine. \textit{The Annals of Statistics}, 29(5), 1189–1232.\\
+Robin, X., Turck, N., Hainard, A., et al. (2011). pROC: An open-source package for R and S+ to analyze and compare ROC curves. \textit{BMC Bioinformatics}, 12, 77.\\
+u-blox AG. (2011). \textit{NEO-6 u-blox 6 GPS Modules: Data Sheet} (GPS.G6-HW-09005-E).\\
+Wickham, H. (2016). \textit{ggplot2: Elegant Graphics for Data Analysis}. Springer.\par}
+
+\end{document}
