@@ -47,3 +47,5 @@ ProyectoFinal_EquipoEcoruta/
 - Modelo ganador: **Random Forest**. En prueba: RMSE = 1.12 m, MAE = 0.82 m, R² = 0.71, AUC = 0.96.
 - Recomendación: marcar la lectura como no confiable si se aleja más de 1.4 m de la media acumulada;
   margen de geocerca ≥ 9 m.
+
+Repositorio: https://github.com/JassJmz/ProyectoFinal_EquipoEcoruta
